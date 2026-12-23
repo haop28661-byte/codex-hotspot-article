@@ -2,6 +2,8 @@
 
 Illustrations support the finished long-form article. A failure in image acquisition can make the run `部分完成`; it must not erase completed text deliverables.
 
+Use the caption prefix for the target language from [edition settings](editions.md). Keep manifest keys stable.
+
 ## Select and source
 
 Choose 5 to 10 positions in the final article where an image materially helps the reader understand a person, object, event, document, place, or comparison. Do not add an irrelevant image to meet the count.

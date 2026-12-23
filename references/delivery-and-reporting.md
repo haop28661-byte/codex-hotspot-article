@@ -104,7 +104,7 @@ The model must still verify what code cannot:
 For `完成`, report:
 
 - `完成`
-- Long-form title and visible-body character count
+- Long-form title and body count in words for English or visible characters otherwise
 - Compact title, filename, and visible-body character count
 - Downloaded image count
 - Every image filename and measured dimensions

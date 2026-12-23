@@ -1,5 +1,6 @@
 interface:
   display_name: "Hotspot Article"
+  default_prompt: "$hotspot-article"
   short_description: "Write sourced, approachable public long-form articles"
 
 policy:

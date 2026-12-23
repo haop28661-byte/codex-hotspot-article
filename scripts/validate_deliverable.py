@@ -30,7 +30,11 @@ STATUS_FIELDS = (
 )
 BASE_DOCS = {"知识库.md", "初稿.md", "终稿.md", "插图网址.txt"}
 IMAGE_RE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
-CAPTION_RE = re.compile(r"^\s*\*图注[：:].*\*\s*$")
+CAPTION_RE = re.compile(
+    r"^[ \t]*\*(?:图注|圖注|圖說|Caption|キャプション|写真説明|캡션|사진 설명)[：:].*\*[ \t]*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+WORD_RE = re.compile(r"[^\W_]+(?:['’\-][^\W_]+)*", re.UNICODE)
 H1_RE = re.compile(r"^#(?!#)\s+(.+?)\s*$")
 SOURCE_ID_RE = re.compile(r"\[S\d{2,}\]")
 IMAGE_NAME_RE = re.compile(
@@ -126,8 +130,8 @@ def title_errors(
     return sorted(set(errors))
 
 
-def visible_body_count(text: str) -> int:
-    """Count visible article characters under the skill's publication rule."""
+def visible_body_count(text: str, language: str = "zh-CN") -> int:
+    """Count English words or non-whitespace visible characters."""
     title_seen = False
     visible_parts: list[str] = []
     for line in text.splitlines():
@@ -147,6 +151,8 @@ def visible_body_count(text: str) -> int:
         stripped = re.sub(r"!?\[([^\]]+)\]\([^)]*\)", r"\1", stripped)
         stripped = stripped.replace("**", "").replace("__", "").replace("`", "")
         visible_parts.append(stripped)
+    if language == "en":
+        return len(WORD_RE.findall(" ".join(visible_parts)))
     return sum(1 for char in "".join(visible_parts) if not char.isspace())
 
 
@@ -462,6 +468,7 @@ def validate_folder(
     minimum: int | None,
     maximum: int | None,
     staging: bool,
+    language: str = "zh-CN",
 ) -> Result:
     result = Result(status=status, folder=folder)
     if not folder.is_dir():
@@ -533,12 +540,13 @@ def validate_folder(
             for problem in title_errors(title, doc_name, None, False):
                 result.error(problem)
             result.detail(f"{doc_name} title: {title!r}")
-        count = visible_body_count(text)
-        result.detail(f"{doc_name} visible body characters: {count}")
+        unit = "words" if language == "en" else "characters"
+        count = visible_body_count(text, language)
+        result.detail(f"{doc_name} visible body {unit}: {count}")
         if minimum is not None and count < minimum:
-            result.error(f"{doc_name}: body has {count} characters; minimum is {minimum}")
+            result.error(f"{doc_name}: body has {count} {unit}; minimum is {minimum}")
         if maximum is not None and count > maximum:
-            result.error(f"{doc_name}: body has {count} characters; maximum is {maximum}")
+            result.error(f"{doc_name}: body has {count} {unit}; maximum is {maximum}")
         check_publishable_text(text, doc_name, result)
 
     if compact_paths:
@@ -604,6 +612,7 @@ def validate_folder(
 
 def parse_args(argv: Iterable[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--language", choices=("zh-CN", "zh-TW", "en", "ja", "ko"), default="zh-CN")
     parser.add_argument("folder", type=Path)
     parser.add_argument("--status", choices=("auto", "complete", "partial"), default="auto")
     parser.add_argument(
@@ -637,7 +646,7 @@ def main(argv: Iterable[str] | None = None) -> int:
 
     folder = args.folder.resolve()
     status = classify_status(folder, args.status)
-    result = validate_folder(folder, status, args.minimum, args.maximum, args.staging)
+    result = validate_folder(folder, status, args.minimum, args.maximum, args.staging, args.language)
     for message in result.details:
         print(f"INFO: {message}")
     for message in result.warnings:

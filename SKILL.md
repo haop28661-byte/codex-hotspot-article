@@ -1,25 +1,44 @@
 ---
 name: hotspot-article
-description: "Produce a sourced, mobile-friendly X long-form article in an approachable and opinionated public voice, a separately titled compact article of at most 900 visible characters, and 5-10 verified local illustrations. Use only when the user explicitly invokes $hotspot-article with a topic and article-length range."
+description: "Produce a sourced, mobile-friendly long-form article in one or more languages in an approachable and opinionated public voice, a separately titled compact article of at most 900 visible characters, and 5-10 verified local illustrations. Use only when the user explicitly invokes $hotspot-article alone for the interactive menu or with a topic and length range."
 metadata:
   short-description: "Write approachable sourced public articles"
 ---
 
 # Hotspot Article
 
+## Plan and confirm before research
+
+For a new article, read [edition settings](references/editions.md). Identify the language of the actual request, ignoring quoted material. Accept natural instructions in all five supported languages. Resolve settings with scripts/plan.py. Localize the plan, questions, progress, error explanations and final report in the resolved conversation language. Show the topic, languages, lengths and units, platform, style, short version, images and delivery root. Wait for explicit confirmation before researching unless the user explicitly skips it for this request. A changed brief needs a fresh review. Never infer consent from saved preferences. Resume requests keep the original edition.
+
+If the user invokes only `$hotspot-article` without a topic, show this compact menu in the detected conversation language and wait for the missing choices. Do not start research:
+
+```text
+🔥 Hotspot Article
+1. 主题：请输入
+2. 文章语言：简中｜繁中｜English｜日本語｜한국어｜多语言
+3. 发布平台：X｜微信公众号｜小红书｜知乎｜Medium｜Markdown
+4. 写作风格：智能匹配｜深度分析｜故事叙述｜犀利评论｜通俗科普｜新闻报道｜自媒体
+5. 长度：中文/日文/韩文按字，英文按词
+6. 配图：5–10 张
+7. 默认先展示方案，确认后研究
+```
+
+Number choices left to right starting at 1 in each row. For multiple languages accept a list. Pass a fixed count as `--images N` and check the final count against it. Accept a numbered reply or natural language. Repeat the resolved brief and ask for confirmation. “跳过确认” applies only to this request. “记住本项目偏好” saves language, platform and style, never the topic or consent.
+
 ## Runtime contract
 
-- Use one of these invocation forms:
+- Equivalent natural language is accepted. Examples:
   - New task: `$hotspot-article 主题；字数范围：3000-5000字`
   - New task with a custom delivery root: `$hotspot-article 主题；字数范围：3000-5000字；输出目录：<path>`
   - Resume illustrations: `$hotspot-article 继续：<delivery-root>/<topic>_部分完成_<YYYYMMDD-HHmm>`
 - Treat the directory containing this `SKILL.md` as the skill root and resolve references and scripts relative to it. The active project root is the workspace root of the current Codex project, regardless of whether this skill is installed globally or inside the project. If the skill root matches `<project>/.agents/skills/hotspot-article`, derive the project root as `<project>`. For a user-level installation such as `~/.codex/skills/hotspot-article`, use the active Codex project workspace, not the terminal's current directory. The delivery root defaults to the active project root. If `输出目录` is supplied, use it as the delivery root, resolving a relative path against the active project root. Never default to the skill root, a filesystem drive root, the user home directory, or an unrelated shell working directory. If the active project root is unavailable or ambiguous, ask for the project folder or a custom `输出目录` before writing.
 - A new task must provide both the research topic and a positive inclusive article-length range. If either is missing, ambiguous, or invalid, ask only for the missing or corrected information and stop. Do not infer either from earlier runs, folders, samples, or defaults.
-- Complete the applicable research, writing, illustration, and packaging work in the same invocation. Do not ask the user to send the prompt again or split the workflow.
-- Write in Chinese unless the topic explicitly requests another language.
+- After confirmation or an explicit skip, complete the applicable research, writing, illustration, and packaging work in the same invocation. Do not ask the user to send the prompt again or split the workflow.
+- Write each edition in its own target language. Apply the lifecycle and all quality gates separately per edition.
 - Derive every object, angle, title, source, claim, image, and conclusion from the current topic and current sources. A new task must not use an earlier run's article, knowledge base, sources, image files, or titles as research input. An earlier folder may be inspected only to avoid overwriting it. The sole exception is the explicit resume form below.
 
-The article-length range applies to the `初稿.md` and `终稿.md` bodies. Count visible article-body characters: include visible heading text and punctuation; exclude the main title, all whitespace, Markdown formatting markers, image embeds, image alt text, and standalone captions. The compact body must independently be at most 900 visible characters. `scripts/validate_deliverable.py` is the deterministic authority for these counts.
+The article-length range applies to the `初稿.md` and `终稿.md` bodies. For English long bodies count words. Otherwise count visible article-body characters: include visible heading text and punctuation; exclude the main title, all whitespace, Markdown formatting markers, image embeds, image alt text, and standalone captions. The compact body must independently be at most 900 visible characters. `scripts/validate_deliverable.py` is the deterministic authority for these counts.
 
 ## Reader and voice contract
 
@@ -61,7 +80,7 @@ Before research, verify the core capabilities: source-page access rather than sn
 
 Check image download, decoder, and visual-inspection capabilities only when illustration work begins. Do not abort text work merely because illustration capability is unavailable. Finish and package the completed text as `部分完成` if the image requirement cannot be met.
 
-The normal success path must finish in one invocation. A partial or blocked run may stop once the missing requirement is known, but preserve its exact temporary workspace and report that path.
+After approval, finish in one invocation where possible. A partial or blocked run may stop once the missing requirement is known, but preserve its exact temporary workspace and report that path.
 
 ## Delivery lifecycle
 
@@ -175,13 +194,13 @@ Read [references/delivery-and-reporting.md](references/delivery-and-reporting.md
 Prepare the complete or partial `staging` directory, then run:
 
 ```powershell
-uv run --python 3.12 python "<skill-root>/scripts/validate_deliverable.py" "<temporary-workspace>/staging" --status complete --min <lower-bound> --max <upper-bound>
+uv run --python 3.12 python "<skill-root>/scripts/validate_deliverable.py" "<temporary-workspace>/staging" --status complete --language <edition-code> --min <lower-bound> --max <upper-bound>
 ```
 
 For a partial run, create `交付说明.md` first and use:
 
 ```powershell
-uv run --python 3.12 python "<skill-root>/scripts/validate_deliverable.py" "<temporary-workspace>/staging" --status partial --staging --min <lower-bound> --max <upper-bound>
+uv run --python 3.12 python "<skill-root>/scripts/validate_deliverable.py" "<temporary-workspace>/staging" --status partial --staging --language <edition-code> --min <lower-bound> --max <upper-bound>
 ```
 
 Fix every validator error. After moving the staging contents into the final task folder, run the same check without `--staging`, using explicit `--status complete` or `--status partial`.
