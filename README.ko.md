@@ -25,6 +25,12 @@ $hotspot-article
 
 영어는 단어 수, 한중일은 표시 글자 수로 셉니다. 짧은 글은 900자 이내입니다. 이미지 부족 시 일부만 전달합니다. 게시 전 사용 권한을 확인하세요.
 
+## v1.2.0 변경 사항
+
+글을 쓰기 전에 두 가지 접근 방식을 비교합니다. 긴 글과 짧은 글의 내용을 같은 출처와 대조하고, 검토한 문장이 바뀌면 출처를 다시 확인합니다. 문단 첫머리가 반복되거나 상투적인 표현이 나오면 검토할 부분으로 표시합니다.
+
+이미지를 8장 요청하면 결과물에도 8장이 있는지 확인합니다. Pillow로 각 이미지 전체를 디코딩하고 본문의 로컬 이미지 참조 순서를 검사합니다. 게시 전에는 사진 속 대상과 이용 조건을 확인하세요. 검토 기록은 결과물 폴더에 포함되지 않습니다.
+
 ## 설치
 
 Python 3.10+ · Git · Codex · [Pillow](requirements.txt) · [uv](https://docs.astral.sh/uv/)
@@ -41,11 +47,19 @@ git clone https://github.com/haop28661-byte/codex-hotspot-article.git "$HOME/.co
 git clone https://github.com/haop28661-byte/codex-hotspot-article.git ~/.codex/skills/hotspot-article
 ```
 
+Git으로 설치했다면 저장소 루트에서 `git pull --ff-only`로 업데이트할 수 있습니다. 다음 명령으로 아폴로 11호 예시를 검증하세요.
+
+```sh
+uv run --python 3.12 --with-requirements requirements.txt python scripts/validate_deliverable.py examples/apollo11 --status complete --audit-dir evals/apollo
+```
+
+[v1.2.0](https://github.com/haop28661-byte/codex-hotspot-article/releases/tag/v1.2.0) · [검증 안내서(중국어)](docs/verification.md)
+
 ## 자동 · 분석 · 이야기 · 논평 · 해설 · 뉴스 · 소셜
 
 X · 微信公众号 · 小红书 · 知乎 · Medium · Markdown
 
-`知识库.md` → `初稿.md` → `终稿.md` + 5–10 🖼️ + `插图网址.txt`
+`知识库.md` → `初稿.md` → `终稿.md` + 짧은 글 + 5–10 🖼️ + `插图网址.txt`
 
 ### [아폴로 11호 달 탐사 기사 읽기（중국어）](examples/apollo11/终稿.md)
 

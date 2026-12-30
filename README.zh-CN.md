@@ -25,6 +25,12 @@ $hotspot-article
 
 英文长文按词，中日韩按可见字符。短版统一不超过 900 个可见字符。缺图时保留已有成果，发布前请核对版权。
 
+## v1.2.0 有哪些变化
+
+动笔前先比较两个选题角度。长文和短文按同一组来源核对，已核对的句子改动后要重查出处。编辑还会标出重复开头和空泛套话，供逐句判断。
+
+指定 8 张图，验收时就按 8 张检查。Pillow 会完整解码图片，脚本核对本地引用顺序。发布前仍需确认画面主体和使用授权。审阅记录保存在交付目录之外。
+
 ## 安装
 
 Python 3.10+ · Git · Codex · [Pillow](requirements.txt) · [uv](https://docs.astral.sh/uv/)
@@ -41,11 +47,19 @@ git clone https://github.com/haop28661-byte/codex-hotspot-article.git "$HOME/.co
 git clone https://github.com/haop28661-byte/codex-hotspot-article.git ~/.codex/skills/hotspot-article
 ```
 
+已有 Git 安装可在仓库根目录运行 `git pull --ff-only` 更新。用下面的命令验收阿波罗 11 号样稿。
+
+```sh
+uv run --python 3.12 --with-requirements requirements.txt python scripts/validate_deliverable.py examples/apollo11 --status complete --audit-dir evals/apollo
+```
+
+[v1.2.0](https://github.com/haop28661-byte/codex-hotspot-article/releases/tag/v1.2.0) · [中文验收指南](docs/verification.md)
+
 ## 智能匹配 · 深度分析 · 故事叙述 · 犀利评论 · 通俗科普 · 新闻报道 · 自媒体
 
 X · 微信公众号 · 小红书 · 知乎 · Medium · Markdown
 
-`知识库.md` → `初稿.md` → `终稿.md` + 5–10 🖼️ + `插图网址.txt`
+`知识库.md` → `初稿.md` → `终稿.md` + 独立短文 + 5–10 🖼️ + `插图网址.txt`
 
 ### [阿波罗11号登月后，为什么先收一份月土](examples/apollo11/终稿.md)
 

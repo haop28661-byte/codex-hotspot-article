@@ -25,6 +25,12 @@ Choose the conversation and writing languages separately. Say “remember for th
 
 English uses words. Other editions use visible characters. The short version stays within 900 visible characters. Missing pictures lead to partial delivery. Check rights before publishing.
 
+## What changes in v1.2.0
+
+Compare two story angles before drafting. Check both articles against the same sources. If a reviewed passage changes, reopen its source. The editor also flags repeated openings and stock phrases for a second read.
+
+Ask for eight images and the checker expects eight. Pillow decodes each image and the checker verifies the order of local links. Review the subject and reuse terms before publishing. Private review records stay outside the delivery folder.
+
 ## Installation
 
 Python 3.10+ · Git · Codex · [Pillow](requirements.txt) · [uv](https://docs.astral.sh/uv/)
@@ -41,11 +47,19 @@ git clone https://github.com/haop28661-byte/codex-hotspot-article.git "$HOME/.co
 git clone https://github.com/haop28661-byte/codex-hotspot-article.git ~/.codex/skills/hotspot-article
 ```
 
+Run the Apollo 11 check from the repository root. An existing Git installation can update with `git pull --ff-only`.
+
+```sh
+uv run --python 3.12 --with-requirements requirements.txt python scripts/validate_deliverable.py examples/apollo11 --status complete --audit-dir evals/apollo
+```
+
+[v1.2.0](https://github.com/haop28661-byte/codex-hotspot-article/releases/tag/v1.2.0) · [Verification guide in Chinese](docs/verification.md)
+
 ## Auto · Analysis · Story · Commentary · Explainer · News · Social
 
 X · 微信公众号 · 小红书 · 知乎 · Medium · Markdown
 
-`知识库.md` → `初稿.md` → `终稿.md` + 5–10 🖼️ + `插图网址.txt`
+`知识库.md` → `初稿.md` → `终稿.md` + Short article + 5–10 🖼️ + `插图网址.txt`
 
 ### [Apollo 11 · Read the illustrated Chinese article](examples/apollo11/终稿.md)
 

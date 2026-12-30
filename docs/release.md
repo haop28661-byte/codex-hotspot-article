@@ -1,15 +1,21 @@
-# v1.1.0 · One story, five languages
+# v1.2.0 · Evidence, editorial review and image checks
 
-## About
+Hotspot Article now checks reviewed passages in both editions against saved evidence records. Editing a checked passage or replacing an inspected image triggers a new review.
 
-A Codex skill for source-checked articles in five languages, with short editions, editorial reviews and local illustration checks.
+- Compare story angles and flag repeated openings or stock phrases in five languages.
+- Verify the requested image count, decode every frame with Pillow and check local image links in reading order.
+- Keep evidence, review notes and visual checks outside the delivery folder. Use `--audit-dir` for new complete runs. Earlier folders still support basic validation.
 
-## Topics
+## Upgrade
 
-codex, codex-skill, openai-codex, research, writing-tools, content-creation, multilingual, article-writing, fact-checking, markdown, ai-agent, chinese
+Run `git pull --ff-only` in a clean Git installation on main. For a manual installation, back up local changes before replacing the skill folder with this release. Image validation requires Pillow. Text-only partial validation works without it.
 
-## Release notes
+Run this command from the repository root to check the included example.
 
-Choose a conversation language and one or more article languages. Review the brief before research. English long-form validation now uses words with `--language en`. The default character mode remains compatible with previous Chinese deliveries.
+```sh
+uv run --python 3.12 --with-requirements requirements.txt python scripts/validate_deliverable.py examples/apollo11 --status complete --audit-dir evals/apollo
+```
 
-[Social preview](social.png) · [Logo](logo.png)
+Review the single-source and ledger coverage warnings. A passing check still requires editorial judgment about factual support, image identity and reuse rights.
+
+[中文使用手册](https://github.com/haop28661-byte/codex-hotspot-article/blob/v1.2.0/MANUAL.zh-CN.md) · [Changelog](https://github.com/haop28661-byte/codex-hotspot-article/blob/v1.2.0/CHANGELOG.md)

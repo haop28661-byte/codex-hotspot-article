@@ -1,13 +1,13 @@
-# Hotspot Article for Codex
+# Hotspot Article for Codex · v1.2.0
 
-一个面向多语言热点写作的 Codex skill：从原始来源研究出发，产出可直接编辑和发布的长文、900 字以内短版，以及经过技术验证的本地配图。
+使用 Codex 查找原始资料，写出长文和一篇不超过 900 个可见字符的独立短文，再为长文配图。支持简体中文、繁体中文、英语、日语和韩语。
 
 [![Tests](https://github.com/haop28661-byte/codex-hotspot-article/actions/workflows/tests.yml/badge.svg)](https://github.com/haop28661-byte/codex-hotspot-article/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## 简介
 
-`hotspot-article` 不是“给一个题目就生成一篇空泛评论”的提示词。它把完整工作拆成研究、写作、审阅、标题、短版、配图和机械验收几个阶段，并要求每个关键事实都能回到真实来源。
+本版增加了四份私有核查记录。例如，长文和短文中已经核对的“十五分钟”如果改成“五十分钟”，验收会标出失效的记录。编辑需要重新打开来源，核实数字后才能更新记录。
 
 一次完整调用会产出：
 
@@ -101,7 +101,15 @@ ln -s /path/to/codex-hotspot-article ~/.codex/skills/hotspot-article
 $hotspot-article 某地公共交通涨价；字数范围：3000-5000字
 ```
 
-文章始终默认写入当前 Codex 项目的根目录，与 skill 是安装在用户级 `.codex/skills` 还是项目级 `.agents/skills` 无关，也不会写进 skill 自己的目录。
+如需双语文章和固定数量的图片，可以这样写。
+
+```text
+$hotspot-article 夜班公交如何影响轮班工人？简体中文 2000–3000 字，英文 800–1200 词。每版配 8 张图，先看方案。
+```
+
+两种语言分别审稿和验收。某一版只有 7 张合格图片时，该版按部分完成交付。已完成的另一版可以单独交付。项目偏好不会保存本次主题或确认决定。
+
+文章默认写入当前 Codex 项目的根目录，与 skill 是安装在用户级 `.codex/skills` 还是项目级 `.agents/skills` 无关，也不会写进 skill 自己的目录。
 
 例如当前项目是 `D:\写作项目`：
 
@@ -159,80 +167,69 @@ $hotspot-article 继续：D:\文章\某地公共交通涨价_部分完成_202611
 
 `交付说明.md` 会写明已完成内容、缺失项、原因、临时工作区、下一步和版权待确认项。
 
-## 工作流程
+## 工作流程与验收
 
-1. 打开真实来源，建立带稳定来源编号的知识库。
-2. 找出谁受到影响、发生了什么、转折在哪里，再构建长文的故事主线。
-3. 写长文初稿，并进行手机路人首读、故事与作者声音、人话与去模板化三轮审阅。
-4. 正文稳定后确定长文标题，再写独立短版并确定最多 20 个可见字符的短标题。
-5. 为长文选择、下载并验证 5–10 张真正有帮助的图片。
-6. 记录图片作者、来源页面、直接 URL、尺寸和授权状态；技术验证不等同于版权许可。
-7. 在工作区完成确定性验收和人工阅读检查，再生成单一交付文件夹。
+1. 打开原始来源，记录时间、单位和适用范围。追溯转载关系，查找可能推翻初步结论的材料。
+2. 比较至少两个写作角度，分别选定长文和短文要回答的问题。
+3. 完成长文初稿，依次从手机读者、故事结构与作者声音、自然表达三个角度审阅。对重复开头和套话逐句判断，保留有实际作用的表达。
+4. 核对反例，写出独立短版。两版完成后，回查重要主张，确认标题承诺与正文一致。
+5. 检查图片内容、原始出处、拍摄时间和授权说明。按正文顺序编号，逐张完整解码并核对引用。
+6. 在暂存目录验收一次。复制到交付目录后，用同一组核查记录再验一次。
 
-## 验收
+### 先验证安装
 
-在仓库根目录运行单元测试：
+在仓库根目录运行以下命令。它会读取仓库自带的样稿，不会生成新文章。
 
-```bash
-uv run --python 3.12 --with-requirements requirements.txt python -m unittest discover -s scripts -p "test_*.py"
+```sh
+uv run --python 3.12 --with-requirements requirements.txt python scripts/validate_deliverable.py examples/apollo11 --status complete --audit-dir evals/apollo
 ```
 
-手工验证一个交付目录：
+看到 `PASS complete` 表示脚本检查通过。示例会提示 NASA 来源同属一个机构，另有一行图片使用边界未绑定正文片段。请根据来源和图片清单复核这些提示。
 
-```bash
-uv run --python 3.12 --with-requirements requirements.txt python scripts/validate_deliverable.py \
-  "/path/to/staging" \
-  --status complete \
-  --min 3000 \
-  --max 5000
+### 检查新稿
+
+每种语言使用单独的临时工作区。假设简体中文版的工作区为 `work/zh-CN`，其中的 `staging` 存放待交付文件。以下四份记录与 staging 同级，均不进入交付目录。
+
+| 记录 | 内容 |
+|---|---|
+| [plan.json](evals/apollo/plan.json) | 已确认的语种、字数单位、范围和图片要求 |
+| [evidence.json](evals/apollo/evidence.json) | 来源、原文定位、重要事实及两版对应短句 |
+| [review.json](evals/apollo/review.json) | 选题理由、审稿问题、修改前后引文和复核后的文本指纹 |
+| [visual.json](evals/apollo/visual.json) | 图片和清单指纹、画面观察、图文匹配依据 |
+
+```sh
+uv run --python 3.12 --with-requirements requirements.txt python scripts/validate_deliverable.py work/zh-CN/staging --status complete --language zh-CN --audit-dir work/zh-CN
 ```
 
-部分完成目录：
+改稿、换图或调整授权说明后，先核对变更内容，再更新对应记录。不要直接覆盖旧指纹来消除报错。历史交付如果没有私有记录，可以省略 `--audit-dir`，使用 `--min`、`--max` 和可选的 `--images` 做基础检查。
 
-```bash
-uv run --python 3.12 --with-requirements requirements.txt python scripts/validate_deliverable.py \
-  "/path/to/staging" \
-  --status partial \
-  --staging \
-  --min 3000 \
-  --max 5000
+### 检查部分成果
+
+先写好 `交付说明.md`。已完成两版正文时，再传入 `--evidence` 和 `--review` 指向相应记录。没有可用解码器时，只交付已核实的文字，使用普通 Python 运行脚本。
+
+```sh
+uv run --python 3.12 --with-requirements requirements.txt python scripts/validate_deliverable.py work/zh-CN/staging --status partial --staging --language zh-CN --plan work/zh-CN/plan.json
 ```
 
-脚本负责检查正文字数、标题和文件名、交付目录内容、图片签名与尺寸、图片重复、清单一一对应、占位符和审稿痕迹等机械规则。大众可读性、故事质量、作者声音、标题兑现、事实核对和图片主体匹配仍需要人工判断。
+移至最终部分完成目录后，替换目录路径并去掉 `--staging`。更多测试和复现命令见[验收指南](docs/verification.md)。
 
 ## 图片与版权
 
-图片验证只证明文件能够解码、尺寸达到要求且内容与正文匹配，不证明它允许公开转载。版权信息用于发布前的人工判断，不作为选图或完成状态的门槛。
+脚本检查图片能否完整解码、尺寸是否符合要求、引用顺序是否正确。相似图片会触发提醒，仍需逐张比对主体、事件与拍摄时间。版权信息用于发布前的人工判断，不作为选图或完成状态的门槛。
 
 - 按内容匹配、来源可追溯、实际分辨率、视觉质量和无可见水印筛选图片。
 - 公共领域、开放许可或明确允许复用的图片便于发布，但并非选图前提。
 - 新闻媒体和官方机构页面可以作为身份或报道来源，但其图片不自动获得转载许可。
 - 未找到明确许可时，仍可使用图片，并在清单标记为 `授权状态：需人工确认`。
 - 正式发布前，人工确认署名、裁剪、商业使用和二次发布要求。
-- 无法验证至少 5 张图片时，文字成果仍会以“部分完成”交付。
+- 未达到指定数量或默认下限 5 张时，文字成果仍会以“部分完成”交付。
 
-## 目录结构
+## 项目文件
 
-```text
-codex-hotspot-article/
-├── SKILL.md
-├── README.md
-├── LICENSE
-├── CONTRIBUTING.md
-├── agents/
-│   └── openai.yaml
-├── references/
-│   ├── research-protocol.md
-│   ├── story-first-writing.md
-│   ├── illustration-workflow.md
-│   └── delivery-and-reporting.md
-├── scripts/
-│   ├── validate_deliverable.py
-│   └── test_validate_deliverable.py
-└── .github/
-    └── workflows/
-        └── tests.yml
-```
+- [SKILL.md](SKILL.md) 规定任务流程、交付状态和继续配图的条件。
+- [references](references/) 说明语言设置、研究、写作、图片检查和交付规则。
+- [scripts](scripts/) 包含方案解析、验收、阶段计时和自动测试。
+- [evals](evals/) 提供样例记录、故障回放、压力测试和匿名对读工具。
 
 ## 更新与卸载
 
