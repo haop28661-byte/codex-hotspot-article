@@ -1,0 +1,57 @@
+{
+  "angles": {
+    "sample": "为什么同伴还没下梯子，阿姆斯特朗就取了月土？",
+    "steps": "刚刚放下的月震仪记录到了什么？"
+  },
+  "long": {
+    "choice": "sample",
+    "why": "从撤离风险切入，可以解释取样顺序和时间压力。"
+  },
+  "compact": {
+    "choice": "steps",
+    "why": "仪器记录脚步这一件事就能让读者看懂振动怎样传到地球。"
+  },
+  "passes": {
+    "reader": "扫读时第二个小标题缺少仪器名称。改后能直接看出科学实验与脚步的关系。",
+    "story": "核对旗旁留影和取样的顺序，避免把独照误读为合影。",
+    "voice": "保留对两种时间的个人判断，删除宇航员内心独白。",
+    "countercheck": "对照任务记录，区分落后约半小时和延长十五分钟。短文说明听见是比喻。"
+  },
+  "issues": [
+    {
+      "id": "R1",
+      "pass": "reader",
+      "edition": "long",
+      "problem": "扫读无法识别测量仪器",
+      "before": "一双靴子能测出什么",
+      "after": "月震仪先记下了脚步",
+      "status": "verified",
+      "recheck": "小标题和仪器实际读数吻合。"
+    },
+    {
+      "id": "R2",
+      "pass": "story",
+      "edition": "long",
+      "problem": "图中只看到一名宇航员",
+      "before": "人们最熟悉的合影时刻",
+      "after": "人们最熟悉的旗旁留影时刻",
+      "status": "verified",
+      "recheck": "与图二的旗旁场景一致。"
+    },
+    {
+      "id": "R3",
+      "pass": "voice",
+      "edition": "long",
+      "problem": "以推测的心理代替事实",
+      "before": "想着剩下的采样来不来得及做",
+      "after": "之后还要继续采样",
+      "status": "verified",
+      "recheck": "改后仅述后续行动。"
+    }
+  ],
+  "fingerprints": {
+    "draft": "03fbaffce311bfa396df5ad57adb5abd90a5ed52212654d2465165c6dac89d61",
+    "long": "d686878e64940312c99bed7b8ed5be4557ade9bd82d913e181a73a14c772770f",
+    "compact": "dfc9b3c4f971d196690209ddd8738d1054704fb4b1531f6f16e413b3779a3fb0"
+  }
+}

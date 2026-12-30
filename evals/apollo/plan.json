@@ -1,0 +1,20 @@
+{
+  "topic": "Apollo",
+  "ui": "zh-CN",
+  "editions": [
+    {
+      "language": "zh-CN",
+      "unit": "chars",
+      "minimum": 600,
+      "maximum": 650
+    }
+  ],
+  "style": "auto",
+  "platform": "x",
+  "confirmation_required": true,
+  "compact_max_chars": 900,
+  "illustrations": [
+    5,
+    5
+  ]
+}

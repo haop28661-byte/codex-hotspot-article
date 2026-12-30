@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "sources": {
+    "S01": {
+      "origin": "NASA",
+      "url": "https://www.nasa.gov/history/50-years-ago-one-small-step-one-giant-leap/"
+    },
+    "S06": {
+      "origin": "NASA",
+      "url": "https://images-assets.nasa.gov/image/as11-40-5942/metadata.json"
+    }
+  },
+  "claims": [
+    {
+      "id": "C01",
+      "type": "事实",
+      "status": "verified",
+      "ledger": "相机与应急取样在奥尔德林下梯前",
+      "support": {"S01": "EVA, contingency sample before Aldrin's descent"},
+      "spans": {"long": "他还收了一份月面样本，赶在搭档走下梯子之前。"}
+    },
+    {
+      "id": "C02",
+      "type": "作者推断",
+      "status": "verified",
+      "ledger": "先保留最低成果",
+      "support": {"S01": "EVA, contingency sample in case of early departure"},
+      "spans": {"long": "万一必须提前离开，后面的采集计划可能一项也做不成。"}
+    },
+    {
+      "id": "C03",
+      "type": "事实",
+      "status": "verified",
+      "ledger": "旗帜、月面行走、搬运",
+      "support": {"S06": "AS11-40-5942, Aldrin transporting the experiments"},
+      "spans": {"long": "图注：奥尔德林把两套实验设备搬往布设地点。"}
+    },
+    {
+      "id": "C04",
+      "type": "事实",
+      "status": "verified",
+      "ledger": "进度与延期",
+      "support": {"S01": "EVA timeline, about 30 minutes behind schedule"},
+      "spans": {"long": "工作进度已经落后约半小时", "compact": "登月任务进度慢了半小时"}
+    },
+    {
+      "id": "C05",
+      "type": "事实",
+      "status": "verified",
+      "ledger": "进度与延期",
+      "support": {"S01": "EVA timeline, 15-minute extension, distinct from the delay"},
+      "spans": {"long": "决定给他们多留十五分钟", "compact": "地面给阿姆斯特朗和奥尔德林多批了十五分钟"}
+    },
+    {
+      "id": "C06",
+      "type": "事实",
+      "status": "verified",
+      "ledger": "仪器用途和脚步振动",
+      "support": {"S01": "McCandless report after EVA extension, vibrations from footsteps"},
+      "spans": {"long": "仪器记录到了两个人走动时传来的振动。", "compact": "眼下，它记下了两名宇航员的脚步。"}
+    }
+  ]
+}

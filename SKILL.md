@@ -128,7 +128,18 @@ Before continuing, verify that the source folder is a valid partial delivery and
 
 Run the partial validator on the named folder before copying anything. Reopen the central sources recorded in the knowledge base to confirm they remain suitable. If the sources or claims have changed materially, stop rather than silently preserving an outdated article.
 
-Copy the approved files into a fresh temporary workspace and staging area. Preserve the long and compact prose and their approved titles unless validation finds a contradiction that requires reporting. Fill only the missing verified images and manifest entries, update the `交付说明.md` work state in the temporary copy, and run the complete staging validator. Then create a new complete task folder under the resolved delivery root; never modify, merge into, or rename the source partial folder. If fewer than five images still cannot be verified, create a new `_部分完成_<YYYYMMDD-HHmm>` folder with a fresh status file rather than adding files to the previous one.
+Copy the approved files into a fresh temporary workspace and staging area. Preserve the long and compact prose and their approved titles unless validation finds a contradiction that requires reporting. Fill only the missing verified images and manifest entries, update the `交付说明.md` work state in the temporary copy, and run the complete staging validator. Then create a new complete task folder under the resolved delivery root; never modify, merge into, or rename the source partial folder. If the required count still cannot be verified, create a new `_部分完成_<YYYYMMDD-HHmm>` folder with a fresh status file rather than adding files to the previous one.
+
+## Private checks for each edition
+
+Keep a separate edition workspace under the temporary directory. Only its staging child may be packaged. Save the approved JSON from plan.py as plan.json. Preserve the exact edition and fixed image count in partial status notes. For resume, recover the approved settings from the original plan or the named partial package. Keep legacy deliveries with no fixed count at 5 to 10. Rebuild any missing private checks from the named texts and reopened sources. Never claim a past review happened if you performed it now.
+
+- Research produces evidence.json. Check independent origins, contrary evidence, and the numbers in both versions against the original passages.
+- Before writing, compare two distinct story questions. Follow the [writing protocol](references/story-first-writing.md) to keep decisions, counterchecks and verified revisions in review.json. Have an independent reader examine the text and evidence before seeing your rationale when available. Identify any self-review. Keep the three visible updates.
+- When placing images, record observations and source matches in visual.json per the [image protocol](references/illustration-workflow.md). After illustration and the final recheck, use the output of `python "<skill-root>/scripts/editorial.py" "<edition-workspace>/staging"` for review.json's fingerprints. Any later change requires rechecking the affected material.
+- Use [the example records](evals/apollo/) for structure only. Keep all four files private. Never copy sample findings or decisions into a new task.
+
+For a measured run, use `python "<skill-root>/scripts/run_metrics.py" "<edition-workspace>/timeline.jsonl" start` just after confirmation. Mark each finished stage with research, draft, review, compact, images and then complete, partial or blocked. Pass only measured increments (see --help). Never estimate unavailable usage. Keep counts local. Metrics failure must not block delivery. Parallelize independent source openings within service limits. Deduplicate URLs within the current task, and reopen central sources before drafting. Never share mutable records between editions.
 
 ## Research
 
@@ -183,7 +194,7 @@ Select 5 to 10 positions where an image materially helps. Download candidates to
 
 Write captions in the article's human voice. Keep them concrete and brief, explain how the image helps the story, and avoid news-release wording, empty exclamation, and claims that go beyond the image or article.
 
-If fewer than five images can be verified, do not add irrelevant files. Preserve the completed text and verified images, write `交付说明.md`, and package the run as `部分完成`. If image capabilities are unavailable, use the same fallback after the text deliverables are complete.
+If fewer than the confirmed count (five by default) can be verified, do not add irrelevant files. Preserve the completed text and verified images, write `交付说明.md`, and package the run as `部分完成`. If image capabilities are unavailable, use the same fallback after the text deliverables are complete.
 
 Image technical verification does not establish publication rights. Do not reject or replace an otherwise suitable, watermark-free image merely because its rights are unknown or not explicitly reusable. Record unresolved rights as `需人工确认`, let the user make the publication decision, and never describe an image as cleared without supporting terms.
 
@@ -194,16 +205,16 @@ Read [references/delivery-and-reporting.md](references/delivery-and-reporting.md
 Prepare the complete or partial `staging` directory, then run:
 
 ```powershell
-uv run --python 3.12 python "<skill-root>/scripts/validate_deliverable.py" "<temporary-workspace>/staging" --status complete --language <edition-code> --min <lower-bound> --max <upper-bound>
+uv run --python 3.12 --with-requirements "<skill-root>/requirements.txt" python "<skill-root>/scripts/validate_deliverable.py" "<edition-workspace>/staging" --status complete --language <edition-code> --audit-dir "<edition-workspace>"
 ```
 
 For a partial run, create `交付说明.md` first and use:
 
 ```powershell
-uv run --python 3.12 python "<skill-root>/scripts/validate_deliverable.py" "<temporary-workspace>/staging" --status partial --staging --language <edition-code> --min <lower-bound> --max <upper-bound>
+uv run --python 3.12 --with-requirements "<skill-root>/requirements.txt" python "<skill-root>/scripts/validate_deliverable.py" "<edition-workspace>/staging" --status partial --staging --language <edition-code> --plan "<edition-workspace>/plan.json"
 ```
 
-Fix every validator error. After moving the staging contents into the final task folder, run the same check without `--staging`, using explicit `--status complete` or `--status partial`.
+For partial research, omit unfinished files. For an image-only shortfall with both texts ready, also pass --evidence and --review with the paths to the completed records. If Pillow cannot be installed, run the partial command with plain Python and no images. Complete deliveries require Pillow and all four records. Review each warning against the evidence. Fix every validator error. After moving the staging contents into the final task folder, run the same check without `--staging`, using explicit `--status complete` or `--status partial`.
 
 The model must still verify the public-readability gate, story gate, title truth and payoff, the compact article's independence, the final fact ledger, image-subject matching, and rights status. For the public-readability gate, confirm that the title, opening, headings, section entries and exits, and ending preserve the main thread; that no ordinary sentence requires rereading; that necessary terms and qualifications are explained; and that the author's views and feelings are clear, grounded, and not confused with facts. These are not delegated to the script.
 

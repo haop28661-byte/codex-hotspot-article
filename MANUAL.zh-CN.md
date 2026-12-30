@@ -36,7 +36,7 @@
 - 可访问真实来源页面的网络环境
 - 配图阶段需要图片下载、解码和视觉检查能力
 
-验证脚本只依赖 Python 标准库。配图能力不可用时，skill 会保留已完成的文字成果并交付为“部分完成”，不会伪造图片。
+文字检查只需 Python 标准库。完整配图验收需要 Pillow。新任务按 [验收说明](docs/verification.md) 传入四份私有记录。配图能力不可用时，skill 会保留已完成的文字成果并交付为“部分完成”，不会伪造图片。
 
 ## 安装
 
@@ -174,13 +174,13 @@ $hotspot-article 继续：D:\文章\某地公共交通涨价_部分完成_202611
 在仓库根目录运行单元测试：
 
 ```bash
-uv run --python 3.12 python -m unittest discover -s scripts -p "test_*.py"
+uv run --python 3.12 --with-requirements requirements.txt python -m unittest discover -s scripts -p "test_*.py"
 ```
 
 手工验证一个交付目录：
 
 ```bash
-uv run --python 3.12 python scripts/validate_deliverable.py \
+uv run --python 3.12 --with-requirements requirements.txt python scripts/validate_deliverable.py \
   "/path/to/staging" \
   --status complete \
   --min 3000 \
@@ -190,7 +190,7 @@ uv run --python 3.12 python scripts/validate_deliverable.py \
 部分完成目录：
 
 ```bash
-uv run --python 3.12 python scripts/validate_deliverable.py \
+uv run --python 3.12 --with-requirements requirements.txt python scripts/validate_deliverable.py \
   "/path/to/staging" \
   --status partial \
   --staging \

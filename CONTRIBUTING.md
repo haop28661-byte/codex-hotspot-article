@@ -20,7 +20,7 @@
 3. 在仓库根目录运行：
 
    ```bash
-   uv run --python 3.12 python -m unittest discover -s scripts -p "test_*.py"
+   uv run --python 3.12 --with-requirements requirements.txt python -m unittest discover -s scripts -p "test_*.py"
    ```
 
 4. 检查 `git diff`，确认没有无关文件或敏感路径。

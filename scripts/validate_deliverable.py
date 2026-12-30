@@ -4,16 +4,23 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
+import json
 import re
-import struct
 import sys
 import unicodedata
-from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 from urllib.parse import urlparse
+
+if __package__:
+    from .editorial import check_editorial
+    from .evidence import check_index, check_evidence
+    from .image_checks import IMAGE_RE, check_images, check_visual, image_digest
+else:
+    from editorial import check_editorial
+    from evidence import check_index, check_evidence
+    from image_checks import IMAGE_RE, check_images, check_visual, image_digest
 
 
 COMPACT_SUFFIX = "——贴图900字以内版本.md"
@@ -29,7 +36,6 @@ STATUS_FIELDS = (
     "版权待确认",
 )
 BASE_DOCS = {"知识库.md", "初稿.md", "终稿.md", "插图网址.txt"}
-IMAGE_RE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
 CAPTION_RE = re.compile(
     r"^[ \t]*\*(?:图注|圖注|圖說|Caption|キャプション|写真説明|캡션|사진 설명)[：:].*\*[ \t]*$",
     re.IGNORECASE | re.MULTILINE,
@@ -134,14 +140,13 @@ def visible_body_count(text: str, language: str = "zh-CN") -> int:
     """Count English words or non-whitespace visible characters."""
     title_seen = False
     visible_parts: list[str] = []
-    for line in text.splitlines():
+    for line in re.sub(r"<!--.*?-->", "", text, flags=re.S).splitlines():
         if not title_seen and H1_RE.fullmatch(line.strip()):
             title_seen = True
             continue
         if CAPTION_RE.match(line):
             continue
         line = IMAGE_RE.sub("", line)
-        line = re.sub(r"<!--.*?-->", "", line)
         stripped = line.strip()
         if stripped.startswith("```") or stripped.startswith("~~~"):
             continue
@@ -150,111 +155,12 @@ def visible_body_count(text: str, language: str = "zh-CN") -> int:
         stripped = re.sub(r"^(?:[-+*]|\d+[.)])\s+", "", stripped)
         stripped = re.sub(r"!?\[([^\]]+)\]\([^)]*\)", r"\1", stripped)
         stripped = stripped.replace("**", "").replace("__", "").replace("`", "")
+        stripped = re.sub(r"(?<!\\)\*(?!\s)([^*\n]*?\S)\*", r"\1", stripped)
+        stripped = re.sub(r"(?<![\w\\])_(?!\s)([^_\n]*?\S)_(?!\w)", r"\1", stripped)
         visible_parts.append(stripped)
     if language == "en":
         return len(WORD_RE.findall(" ".join(visible_parts)))
     return sum(1 for char in "".join(visible_parts) if not char.isspace())
-
-
-def png_dimensions(data: bytes) -> tuple[int, int] | None:
-    if data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) >= 24:
-        return struct.unpack(">II", data[16:24])
-    return None
-
-
-def gif_dimensions(data: bytes) -> tuple[int, int] | None:
-    if data[:6] in (b"GIF87a", b"GIF89a") and len(data) >= 10:
-        return struct.unpack("<HH", data[6:10])
-    return None
-
-
-def bmp_dimensions(data: bytes) -> tuple[int, int] | None:
-    if data.startswith(b"BM") and len(data) >= 26:
-        width, height = struct.unpack("<ii", data[18:26])
-        return width, abs(height)
-    return None
-
-
-def jpeg_dimensions(data: bytes) -> tuple[int, int] | None:
-    if not data.startswith(b"\xff\xd8"):
-        return None
-    sof_markers = {
-        0xC0,
-        0xC1,
-        0xC2,
-        0xC3,
-        0xC5,
-        0xC6,
-        0xC7,
-        0xC9,
-        0xCA,
-        0xCB,
-        0xCD,
-        0xCE,
-        0xCF,
-    }
-    pos = 2
-    while pos < len(data):
-        while pos < len(data) and data[pos] != 0xFF:
-            pos += 1
-        while pos < len(data) and data[pos] == 0xFF:
-            pos += 1
-        if pos >= len(data):
-            break
-        marker = data[pos]
-        pos += 1
-        if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
-            continue
-        if pos + 2 > len(data):
-            break
-        length = int.from_bytes(data[pos : pos + 2], "big")
-        if length < 2 or pos + length > len(data):
-            break
-        if marker in sof_markers and length >= 7:
-            height = int.from_bytes(data[pos + 3 : pos + 5], "big")
-            width = int.from_bytes(data[pos + 5 : pos + 7], "big")
-            return width, height
-        pos += length
-    return None
-
-
-def webp_dimensions(data: bytes) -> tuple[int, int] | None:
-    if len(data) < 30 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
-        return None
-    pos = 12
-    while pos + 8 <= len(data):
-        chunk = data[pos : pos + 4]
-        size = int.from_bytes(data[pos + 4 : pos + 8], "little")
-        payload = data[pos + 8 : pos + 8 + size]
-        if chunk == b"VP8X" and len(payload) >= 10:
-            width = 1 + int.from_bytes(payload[4:7], "little")
-            height = 1 + int.from_bytes(payload[7:10], "little")
-            return width, height
-        if chunk == b"VP8L" and len(payload) >= 5 and payload[0] == 0x2F:
-            bits = int.from_bytes(payload[1:5], "little")
-            width = 1 + (bits & 0x3FFF)
-            height = 1 + ((bits >> 14) & 0x3FFF)
-            return width, height
-        if chunk == b"VP8 " and len(payload) >= 10 and payload[3:6] == b"\x9d\x01\x2a":
-            width = int.from_bytes(payload[6:8], "little") & 0x3FFF
-            height = int.from_bytes(payload[8:10], "little") & 0x3FFF
-            return width, height
-        pos += 8 + size + (size % 2)
-    return None
-
-
-def detect_dimensions(data: bytes) -> tuple[str, int, int] | None:
-    for name, detector in (
-        ("PNG", png_dimensions),
-        ("JPEG", jpeg_dimensions),
-        ("WEBP", webp_dimensions),
-        ("GIF", gif_dimensions),
-        ("BMP", bmp_dimensions),
-    ):
-        dimensions = detector(data)
-        if dimensions:
-            return name, dimensions[0], dimensions[1]
-    return None
 
 
 def expected_extension(format_name: str) -> set[str]:
@@ -302,8 +208,12 @@ def validate_images(
     image_paths: list[Path],
     final_text: str | None,
     result: Result,
+    visual_path: Path | None = None,
 ) -> None:
     if not image_paths:
+        return
+    if len(image_paths) > 10:
+        result.error("at most ten images per edition")
         return
     numbers: list[int] = []
     for path in image_paths:
@@ -314,38 +224,6 @@ def validate_images(
     if numbers != list(range(1, len(image_paths) + 1)):
         result.error(f"image sequence must be contiguous from 01; found {numbers}")
 
-    hashes: dict[str, str] = {}
-    measured: dict[str, tuple[int, int]] = {}
-    for path in image_paths:
-        try:
-            data = path.read_bytes()
-        except OSError as exc:
-            result.error(f"{path.name}: cannot read image ({exc})")
-            continue
-        if not data:
-            result.error(f"{path.name}: image is empty")
-            continue
-        detected = detect_dimensions(data)
-        if not detected:
-            result.error(f"{path.name}: signature is not a supported image")
-            continue
-        format_name, width, height = detected
-        if path.suffix.lower() not in expected_extension(format_name):
-            result.error(
-                f"{path.name}: extension {path.suffix!r} does not match {format_name}"
-            )
-        if max(width, height) < 1200:
-            result.warning(
-                f"{path.name}: long edge is {max(width, height)}; manifest must document the exception"
-            )
-        digest = hashlib.sha256(data).hexdigest()
-        if digest in hashes:
-            result.error(f"{path.name}: duplicates image content from {hashes[digest]}")
-        else:
-            hashes[digest] = path.name
-        measured[path.name] = (width, height)
-        result.detail(f"image {path.name}: {format_name} {width}x{height}")
-
     manifest_path = folder / "插图网址.txt"
     if not manifest_path.exists():
         result.error("插图网址.txt is required when images are delivered")
@@ -354,6 +232,35 @@ def validate_images(
     if manifest_text is None:
         return
     entries = parse_manifest(manifest_text, result)
+    decoded = check_images(image_paths, entries, final_text, result)
+    hashes: dict[str, str] = {}
+    measured: dict[str, tuple[int, int]] = {}
+    for path in image_paths:
+        if path.name not in decoded:
+            continue
+        format_name, width, height = decoded[path.name]
+        if path.suffix.lower() not in expected_extension(format_name):
+            result.error(
+                f"{path.name}: extension {path.suffix!r} does not match {format_name}"
+            )
+        if max(width, height) < 1200:
+            result.warning(
+                f"{path.name}: long edge is {max(width, height)}; manifest must document the exception"
+            )
+        try:
+            digest = image_digest(path)
+        except OSError as exc:
+            result.error(f"{path.name}: failed to read image: {exc}")
+            continue
+        if digest in hashes:
+            result.error(f"{path.name}: duplicates image content from {hashes[digest]}")
+        else:
+            hashes[digest] = path.name
+        measured[path.name] = (width, height)
+        result.detail(f"image {path.name}: {format_name} {width}x{height}")
+
+    if visual_path:
+        check_visual(visual_path, manifest_text, {name: h for h, name in hashes.items()}, result)
     if len(entries) != len(image_paths):
         result.error(
             f"manifest has {len(entries)} entries but folder has {len(image_paths)} images"
@@ -379,12 +286,16 @@ def validate_images(
                 f"manifest image {sequence}: 授权状态 must be 已确认可复用 or 需人工确认"
             )
         for field_name in ("直接图片 URL", "来源页面"):
-            parsed = urlparse(entry.get(field_name, ""))
-            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            try:
+                parsed = urlparse(entry.get(field_name, ""))
+                valid = parsed.scheme in {"http", "https"} and parsed.hostname
+            except ValueError:
+                valid = False
+            if not valid:
                 result.error(f"manifest image {sequence}: {field_name} must be an http(s) URL")
         if not all(entry.get(name, "").strip() for name in MANIFEST_FIELDS):
             continue
-        dimensions_match = re.fullmatch(r"(\d+)\s*[×xX]\s*(\d+)", entry["图片尺寸"])
+        dimensions_match = re.fullmatch(r"(\d{1,10})\s*[×xX]\s*(\d{1,10})", entry["图片尺寸"])
         if not dimensions_match:
             result.error(f"manifest image {sequence}: invalid 图片尺寸 format")
             continue
@@ -408,44 +319,12 @@ def validate_images(
             f"missing files={sorted(set(by_filename) - local_names)}"
         )
 
-    if final_text is not None:
-        embeds = [target for target in IMAGE_RE.findall(final_text)]
-        embed_names = [Path(target).name if "://" not in target else target for target in embeds]
-        counts = Counter(embed_names)
-        if set(counts) != local_names:
-            result.error(
-                "final article embeds do not match local images; "
-                f"missing embeds={sorted(local_names - set(counts))}, "
-                f"missing files={sorted(set(counts) - local_names)}"
-            )
-        duplicates = sorted(name for name, count in counts.items() if count != 1)
-        if duplicates:
-            result.error(f"each image must be embedded exactly once; duplicated: {duplicates}")
-
 
 def validate_knowledge_base(path: Path, require_ledger: bool, result: Result) -> None:
     text = read_utf8(path, result)
     if text is None:
         return
-    if not SOURCE_ID_RE.search(text):
-        result.error("知识库.md: no source IDs found")
-    if not re.search(
-        r"^##\s+(?:\d+\.\s*)?(?:Source index|来源索引)\s*$",
-        text,
-        re.MULTILINE,
-    ):
-        result.error("知识库.md: missing source index section")
-    if not require_ledger:
-        return
-    ledger_match = re.search(
-        r"^##\s+(?:\d+\.\s*)?终稿事实核对\s*$(.*?)(?=^##\s+|\Z)",
-        text,
-        re.MULTILINE | re.DOTALL,
-    )
-    if not ledger_match:
-        result.error("知识库.md: missing 终稿事实核对 section")
-    elif not re.search(r"^\|.*\[S\d{2,}\].*\|", ledger_match.group(1), re.MULTILINE):
-        result.error("知识库.md: 终稿事实核对 has no source-linked rows")
+    check_index(text, require_ledger, result)
 
 
 def check_publishable_text(text: str, label: str, result: Result) -> None:
@@ -462,6 +341,25 @@ def classify_status(folder: Path, requested: str) -> str:
     return "partial" if "_部分完成_" in folder.name else "complete"
 
 
+def plan_limits(path: Path, language: str):
+    plan = json.loads(path.read_text("utf-8-sig"))
+    matches = [item for item in plan["editions"] if item["language"] == language]
+    if len(matches) != 1:
+        raise ValueError("expected one matching edition")
+    edition = matches[0]
+    low, high = edition["minimum"], edition["maximum"]
+    first, last = plan["illustrations"]
+    if not all(type(n) is int for n in (low, high, first, last)):
+        raise ValueError("invalid numeric limits")
+    if not 0 < low < high or not 5 <= first <= last <= 10:
+        raise ValueError("limits out of range")
+    if edition["unit"] != ("words" if language == "en" else "chars"):
+        raise ValueError("wrong counting unit")
+    if first != last and [first, last] != [5, 10]:
+        raise ValueError("invalid image range")
+    return low, high, first if first == last else None
+
+
 def validate_folder(
     folder: Path,
     status: str,
@@ -469,18 +367,50 @@ def validate_folder(
     maximum: int | None,
     staging: bool,
     language: str = "zh-CN",
+    *,
+    expected_images: int | None = None,
+    plan_path: Path | None = None,
+    evidence_path: Path | None = None,
+    review_path: Path | None = None,
+    visual_path: Path | None = None,
 ) -> Result:
     result = Result(status=status, folder=folder)
     if not folder.is_dir():
         result.error(f"folder does not exist: {folder}")
         return result
 
-    all_entries = list(folder.iterdir())
+    if plan_path:
+        try:
+            limits = plan_limits(plan_path, language)
+        except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
+            result.error(f"invalid plan: {exc}")
+            return result
+        supplied = (minimum, maximum, expected_images)
+        if any(a is not None and b is not None and a != b for a, b in zip(supplied, limits)):
+            result.error("command limits conflict with plan")
+            return result
+        minimum, maximum, fixed = limits
+        if fixed is not None:
+            expected_images = fixed
+
+    try:
+        all_entries = list(folder.iterdir())
+    except OSError as exc:
+        result.error(f"cannot list delivery: {exc}")
+        return result
+    if any(path.is_symlink() or not (path.is_file() or path.is_dir()) for path in all_entries):
+        result.error("delivery entries must be regular local files")
+        return result
     subdirectories = [path.name for path in all_entries if path.is_dir()]
     if subdirectories:
         result.error(f"delivery folder must not contain subdirectories: {subdirectories}")
     files = [path for path in all_entries if path.is_file()]
     image_paths = [path for path in files if path.name.startswith("插图-")]
+
+    if expected_images is not None and (
+        len(image_paths) > expected_images or status == "complete" and len(image_paths) != expected_images
+    ):
+        result.error(f"expected {expected_images} images, found {len(image_paths)}")
 
     if status == "complete" and "_部分完成_" in folder.name:
         result.error("complete delivery folder name must not contain _部分完成_")
@@ -542,6 +472,8 @@ def validate_folder(
             result.detail(f"{doc_name} title: {title!r}")
         unit = "words" if language == "en" else "characters"
         count = visible_body_count(text, language)
+        if not count:
+            result.error(f"{doc_name}: empty body")
         result.detail(f"{doc_name} visible body {unit}: {count}")
         if minimum is not None and count < minimum:
             result.error(f"{doc_name}: body has {count} {unit}; minimum is {minimum}")
@@ -565,6 +497,8 @@ def validate_folder(
                 result.detail(f"compact title: {compact_title!r} ({len(compact_title)} code points)")
             compact_count = visible_body_count(compact_text)
             result.detail(f"compact visible body characters: {compact_count}")
+            if not compact_count:
+                result.error("compact article: empty body")
             if compact_count > 900:
                 result.error(f"compact body has {compact_count} characters; maximum is 900")
             if IMAGE_RE.search(compact_text) or CAPTION_RE.search(compact_text):
@@ -580,9 +514,15 @@ def validate_folder(
             result=result,
         )
 
+    if status == "complete" or review_path:
+        check_editorial(folder, review_path, result)
+    if evidence_path:
+        check_evidence(evidence_path, folder, result)
     final_text = article_texts.get("终稿.md")
+    if status == "partial" and not image_paths and final_text and IMAGE_RE.search(final_text):
+        result.warning("partial text has unresolved image links, remove them before publication")
     if image_paths or (folder / "插图网址.txt").exists():
-        validate_images(folder, image_paths, final_text, result)
+        validate_images(folder, image_paths, final_text, result, visual_path)
 
     if status == "partial":
         status_path = folder / STATUS_FILE
@@ -620,6 +560,11 @@ def parse_args(argv: Iterable[str]) -> argparse.Namespace:
         action="store_true",
         help="skip the final partial-folder name check during pre-package validation",
     )
+    parser.add_argument("--audit-dir", type=Path, help="complete run with plan, evidence, review and visual JSON")
+    parser.add_argument("--review", type=Path, help="private editorial review record")
+    parser.add_argument("--evidence", type=Path, help="private claim record for both editions")
+    parser.add_argument("--plan", type=Path, help="saved JSON output from plan.py")
+    parser.add_argument("--images", type=int, choices=range(5, 11))
     parser.add_argument("--min", type=int, dest="minimum")
     parser.add_argument("--max", type=int, dest="maximum")
     return parser.parse_args(list(argv))
@@ -646,7 +591,20 @@ def main(argv: Iterable[str] | None = None) -> int:
 
     folder = args.folder.resolve()
     status = classify_status(folder, args.status)
-    result = validate_folder(folder, status, args.minimum, args.maximum, args.staging, args.language)
+    visual = None
+    if args.audit_dir:
+        if status != "complete" or args.plan or args.evidence or args.review:
+            print("ERROR: --audit-dir requires complete status and no individual record paths", file=sys.stderr)
+            return 2
+        args.plan = args.audit_dir / "plan.json"
+        args.evidence = args.audit_dir / "evidence.json"
+        args.review = args.audit_dir / "review.json"
+        visual = args.audit_dir / "visual.json"
+    result = validate_folder(
+        folder, status, args.minimum, args.maximum, args.staging, args.language,
+        expected_images=args.images, plan_path=args.plan, evidence_path=args.evidence,
+        review_path=args.review, visual_path=visual,
+    )
     for message in result.details:
         print(f"INFO: {message}")
     for message in result.warnings:

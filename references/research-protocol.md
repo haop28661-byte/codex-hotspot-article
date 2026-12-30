@@ -62,3 +62,19 @@ The final article and compact article must remain free of source IDs, but every 
 Use a separate row or a clearly marked compact row for every compact claim that changes the reader's understanding. A compact statement can point to the approved long-form passage as well as its underlying source IDs. Do not leave a `待补` row when reporting `完成`; revise or remove the affected article statement instead.
 
 If source access is unavailable or the central claims cannot be supported without fabrication, stop the dependent writing and report the precise blocker. Do not invent citations, quotations, URLs, or findings.
+
+## Private evidence file
+
+Before drafting, map the central question to the original record, chronology, affected people, contrary evidence and comparable cases. For each material number, record its unit, denominator, period and uncertainty. Look for a source that could falsify your preferred conclusion. Group copies of one wire story, institutional pages and derivative reporting under the same origin. If evidence remains weak, narrow the claim or omit it.
+
+Write one source definition per line in the source index, starting with its ID. Keep each ledger row on one line and put the verification result last. For each edition, keep a private UTF-8 `evidence.json` in the temporary workspace, outside staging. Use `--evidence` for separate diagnosis. The complete `--audit-dir` check reads it automatically. Keep it available for the final check. A research-only partial delivery needs no finished claims.
+
+Use the [Apollo example](../evals/apollo/evidence.json) as a format reference. Its six claims illustrate passage checks, including the difference between a delay and an extension. It covers selected claims from a legacy ledger.
+
+- Set `version` to 1. Key `sources` by ID without brackets. Each entry needs the exact indexed `url` and an `origin` naming the original reporting family.
+- In `claims`, give each consequential claim a unique `id`, one of the four Chinese `type` labels above, and a `ledger` phrase from the matching row. In `support`, map each source ID to a locator and the fact or inference it supports. Include the checked value and unit for quantities.
+- For competing accounts, describe the `conflict` and its `resolution`. Keep the status open until the sources support the final wording. Only `status` set to `verified` passes.
+- After editing, record the exact phrase under `spans.long`, `spans.compact` or both. Include enough context to occur exactly once per file. Use separate claim records for additional occurrences. Include every consequential qualifier and number. Cover both editions.
+- If any passage changes, reopen the cited evidence and check the revision before replacing the recorded phrase. Recheck the other edition too. Review each single-origin warning and record any limits in the knowledge base.
+
+A passing check verifies links and unchanged passages. A reviewer still has to read each source, confirm independence, compare the two editions, and identify missing claims.

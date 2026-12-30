@@ -27,7 +27,7 @@ English uses words. Other editions use visible characters. The short version sta
 
 ## Installation
 
-Python 3.10+ · Git · Codex
+Python 3.10+ · Git · Codex · [Pillow](requirements.txt) · [uv](https://docs.astral.sh/uv/)
 
 **Windows PowerShell**
 

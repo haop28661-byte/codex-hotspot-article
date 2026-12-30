@@ -27,7 +27,7 @@ $hotspot-article
 
 ## インストール
 
-Python 3.10+ · Git · Codex
+Python 3.10+ · Git · Codex · [Pillow](requirements.txt) · [uv](https://docs.astral.sh/uv/)
 
 **Windows PowerShell**
 

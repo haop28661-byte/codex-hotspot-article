@@ -30,10 +30,12 @@ A complete task folder contains exactly:
 
 It contains 5 to 10 verified images, no `交付说明.md`, and no hidden entries, subdirectories, logs, scripts, review records, or temporary files.
 
+Use a separate edition workspace with plan.json, evidence.json, review.json and visual.json as specified in SKILL.md. Keep these records outside staging and pass the same audit directory after moving the files. Preserve the edition and exact requested count in partial status notes for resume.
+
 Before creating the complete folder, run:
 
 ```powershell
-uv run --python 3.12 python "<skill-root>/scripts/validate_deliverable.py" "<temporary-workspace>/staging" --status complete --min <lower-bound> --max <upper-bound>
+uv run --python 3.12 --with-requirements "<skill-root>/requirements.txt" python "<skill-root>/scripts/validate_deliverable.py" "<edition-workspace>/staging" --status complete --language <edition-code> --audit-dir "<edition-workspace>"
 ```
 
 All failures must be fixed. Then package the exact validated files and run the checker again on the complete folder. If the second check fails, do not report `完成`; when usable output remains, rename or repackage the single task folder with `_部分完成_<YYYYMMDD-HHmm>`, add the required status file, and validate it as partial.
@@ -53,6 +55,8 @@ A partial task folder is a visible snapshot of useful completed work, not a fail
 ```text
 主题：本任务主题
 字数范围：3000-5000字
+文章语言：zh-CN
+配图要求：5-10 张或确认的固定张数
 状态：部分完成
 已完成：逐项列出
 未完成：逐项列出并说明具体原因
@@ -64,7 +68,7 @@ A partial task folder is a visible snapshot of useful completed work, not a fail
 Run the checker before moving the partial snapshot:
 
 ```powershell
-uv run --python 3.12 python "<skill-root>/scripts/validate_deliverable.py" "<temporary-workspace>/staging" --status partial --staging --min <lower-bound> --max <upper-bound>
+uv run --python 3.12 --with-requirements "<skill-root>/requirements.txt" python "<skill-root>/scripts/validate_deliverable.py" "<edition-workspace>/staging" --status partial --staging --language <edition-code> --plan "<edition-workspace>/plan.json"
 ```
 
 The partial folder remains a snapshot. A later invocation starts from current sources and creates a new complete folder rather than renaming the partial result into a claim of completion.
@@ -83,7 +87,7 @@ The checker covers deterministic requirements:
 - The compact title's 20-character limit and Windows-safe characters.
 - Visible-body counts for the draft, final article, and compact article.
 - Required document presence and folder contents.
-- Image signatures, dimensions, naming, duplicates, and the 1200-pixel rule.
+- Full image decoding, dimensions, ordered local paths, duplicates, requested count and the 1200-pixel rule. Similarity warnings need inspection.
 - Manifest fields and one-to-one matches among files, embeds, and entries.
 - Source-ID, placeholder, and review-artifact leakage in publishable articles.
 
